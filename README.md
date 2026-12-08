@@ -1,88 +1,91 @@
 # 💳 Credit Card Default Risk
 
-Predicción de impago de clientes de tarjeta de crédito: limpieza y auditoría de datos, análisis exploratorio, modelos de machine learning, elección del umbral de decisión según el coste, auditoría de equidad y una app interactiva en Streamlit.
+Predicting credit card customer defaults: data cleaning and auditing, exploratory analysis, machine learning models, selection of the decision threshold based on cost, fairness audit, and an interactive app in Streamlit.
 
-**🔗 App desplegada:** https://credit-card-default-risk-faathmnelyoxkmebzrgzgf.streamlit.app/
+**🔗 Deployed app:** https://credit-card-default-risk-faathmnelyoxkmebzrgzgf.streamlit.app/
 
 ![Simulador de cliente](reports/figures/simulador.png)
 
-## Resultados principales
+## Main results 
 
-| Modelo | ROC-AUC (prueba) | ROC-AUC (validación cruzada) | PR-AUC |
-|---|---|---|---|
-| Regresión logística | 0,760 | 0,771 | 0,527 |
-| Gradient Boosting | **0,781** | **0,786** | **0,558** |
+| Model               | ROC-AUC (test) | ROC-AUC (cross validation) | PR-AUC |
+|---------------------|----------------|----------------------------|---|
+| Logistic regression | 0,760          | 0,771                      | 0,527 |
+| Gradient Boosting   | **0,781**      | **0,786**                  | **0,558** |
 
-La tasa de impago del dataset es del 22,1 %. Con el umbral por defecto (0,50) el modelo detecta solo el 37 % de los impagos, así que el umbral se eligió minimizando el coste. En el conjunto de prueba (6.000 clientes, 1.327 impagos):
+The default rate in the dataset is 22.1%. With the default threshold (0.50), the model detects only 37% of defaults, so the threshold was chosen to minimize the cost. On the test set (6,000 customers, 1,327 defaults):
 
-| Escenario | Impagos no detectados | Buenos clientes señalados | Coste total | Recall | Precisión |
-|---|---|---|---|---|---|
-| Aprobar a todos | 1.327 | 0 | 6.635 | 0 % | – |
-| Umbral 0,50 | 840 | 247 | 4.447 | 36,7 % | 66,4 % |
-| **Umbral óptimo (0,16)** | **314** | 1.736 | **3.306** | **76,3 %** | 36,9 % |
+| Scenario                     | Non-detected default | Good clients flagged | Total cost | Recall | Precision |
+|------------------------------|----------------------|----------------------|------------|---|-----------|
+| Approve for all              | 1.327                | 0                    | 6.635      | 0 % | –         |
+| Threshold 0,50               | 840                  | 247                  | 4.447      | 36,7 % | 66,4 %    |
+| **Optimal threshold (0,16)** | **314**              | 1.736                | **3.306**  | **76,3 %** | 36,9 %    |
 
-El umbral óptimo reduce el coste un 50 % frente a aprobar a todos y un 26 % frente al umbral 0,50.
+The optimal threshold reduces costs by 50% compared to passing everyone and by 26% compared to a threshold of 0.50.
 
-> **Suposición clave:** un impago no detectado cuesta 5 veces más que señalar por error a un buen cliente (relación 5 a 1). Es una hipótesis, no un dato. Con esa relación, el umbral teórico es 1/(1+5) ≈ 0,17, y el empírico (0,16) coincide, lo que indica un modelo razonablemente calibrado. La app permite cambiar la relación y el umbral.
+> **Key assumption:** An undetected default costs five times more than incorrectly flagging a good customer (a 5-to-1 ratio). This is a hypothesis, not a fact. Given that ratio, the theoretical threshold is 1/(1+5) ≈ 0.17, and the empirical value (0.16) matches it, indicating a reasonably well-calibrated model. The app allows you to change the ratio and the threshold.
 
-## Datos y limpieza
 
-Dataset: Yeh, I. (2009). *Default of Credit Card Clients*. UCI Machine Learning Repository. https://doi.org/10.24432/C55S3H (30.000 clientes de Taiwán, 2005, 23 variables).
+## Dataset and cleaning
 
-Decisiones de limpieza (registradas en `reports/findings/data_audit.csv`):
+Dataset: Yeh, I. (2009). *Default of Credit Card Clients*. UCI Machine Learning Repository. https://doi.org/10.24432/C55S3H (30.000 Taiwanese clients, 2005, 23 variables).
 
-- `PAY_0` se renombra a `PAY_1` y la variable objetivo a `default`.
-- `EDUCATION` con valores sin documentar (0, 5, 6): 345 filas agrupadas en "otros".
-- `MARRIAGE` con valor sin documentar (0): 54 filas agrupadas en "otros".
-- `PAY_*` con -2 y 0 (sin documentar, más de la mitad de las filas): se conservan sin modificar y se tratan como categorías.
-- 35 filas duplicadas (sin contar el `id`): se conservan.
+Data cleaning decisions (registered in `reports/findings/data_audit.csv`):
 
-## Modelado
+- `PAY_0` is renamed to `PAY_1` and target variable to `default`.
+- `EDUCATION` with non-documented values (0, 5, 6): 345 rows grouped in "others".
+- `MARRIAGE` with non-documented value (0): 54 rows grouped in "others".
+- `PAY_*` with -2 and 0 (non-documented, more than half of the rows): preserved without modifying and treated as categories.
+- 35 duplicate rows (without taking into account `id`): preserved.
 
-- División entrenamiento/prueba (80/20, estratificada) **antes** de ajustar ningún modelo ni umbral.
-- Variables derivadas: utilización del límite, ratio de pago, meses con retraso, retraso máximo y tendencia de la deuda.
-- **La variable `sex` no se usa en el modelo**, para poder auditar después el trato entre sexos.
-- El umbral se elige con predicciones de validación cruzada sobre entrenamiento; el conjunto de prueba solo se usa para el informe final.
-- Importancia de variables por permutación: `pay_1` y `months_late` encabezan la lista, prácticamente empatadas porque contienen información muy parecida.
+## Modeling
 
-## Equidad
+- Training/test split (80/20, stratified) **before** adjusting any models or thresholds.
+- Derived variables: utilization rate, payment ratio, months in arrears, maximum arrears, and debt trend.
+- **The `sex` variable is not used in the model**, so that gender treatment can be audited later.
+- The threshold is chosen based on cross-validation predictions on the training set; the test set is used only for the final report.
+- Variable importance by permutation: `pay_1` and `months_late` top the list, practically tied because they contain very similar information.
 
-| Grupo | Impago real | Señalados | Recall | Falsos positivos |
-|---|---|---|---|---|
-| Hombre | 23,4 % | 47,9 % | 78,3 % | 38,6 % |
-| Mujer | 21,3 % | 44,4 % | 74,9 % | 36,2 % |
+## Equity
 
-- **Sexo:** sin usar la variable, las diferencias son pequeñas y proporcionales a la tasa real de impago.
-- **Edad:** la tasa de falsos positivos sube del 33,6 % (30-39 años) al 43,7 % (50+). La edad sí es una variable del modelo. Es un punto a vigilar; este análisis no incluye intervalos de confianza.
-- Excluir una variable sensible no garantiza ausencia de sesgo, porque otras variables pueden actuar como sustitutas.
+| Group  | Real default | Flagged | Recall | False positive |
+|--------|--------------|---------|---|----------------|
+| Male   | 23,4 %       | 47,9 %  | 78,3 % | 38,6 %         |
+| Female | 21,3 %       | 44,4 %  | 74,9 % | 36,2 %         |
 
-## Limitaciones
+- **Gender:** Without including this variable, the differences are small and proportional to the actual default rate.
+- **Age:** The false positive rate rises from 33.6% (ages 30–39) to 43.7% (age 50+). Age is indeed a variable in the model. This is a point to watch; this analysis does not include confidence intervals.
+- Excluding a sensitive variable does not guarantee the absence of bias, because other variables may act as substitutes.
 
-- Datos de Taiwán de 2005: no representan el crédito actual en otros mercados.
-- Una sola partición de prueba; no se han calculado intervalos de confianza.
-- La relación de costes 5 a 1 es supuesta, y el coste de un falso positivo está simplificado.
-- Variables muy correlacionadas se reparten la importancia, y la importancia no implica causalidad.
-- Proyecto educativo: no debe usarse para decisiones reales de crédito.
 
-## Estructura del proyecto
+## Limitations
+
+- Data from Taiwan for 2005: does not reflect current credit conditions in other markets.
+- A single test partition; confidence intervals have not been calculated.
+- The 5-to-1 cost ratio is an assumption, and the cost of a false positive is simplified.
+- Highly correlated variables share significance, and significance does not imply causality.
+- Educational project: should not be used for actual credit decisions.
+
+
+## Project structure
 
 ```
-app/                 App de Streamlit (portada + 3 páginas)
-src/credit_default/  Pipeline: limpieza, EDA, variables, entrenamiento, umbral, equidad, explicabilidad
-data/processed/      Dataset limpio que usa la app
-models/              Modelo entrenado y umbral
-reports/findings/    Tablas de resultados que lee la app
-reports/figures/     Gráficos
+app/                 Streamlitt App (cover + 3 pages)
+src/credit_default/  Pipeline: data cleaning, EDA, variables, training, threshold, equity, explicability
+data/processed/      Clean dataset used by the app
+models/              Trained model and threshold
+reports/findings/    Output table that the App reads
+reports/figures/     Charts
 ```
 
-## Cómo reproducirlo
+## How to replicate it
 
-1. Clona el repositorio y crea un entorno con Python 3.12:
+1. Clone the repository and create and enviornment with Python 3.12:
    ```bash
    pip install -r requirements-dev.txt
    ```
-2. Descarga el dataset desde https://doi.org/10.24432/C55S3H, extrae el `.zip` y guarda el archivo como `data/raw/default_of_credit_card_clients.xls`.
-3. Ejecuta el pipeline desde la raíz (`PYTHONPATH=src` en Linux/Mac, `$env:PYTHONPATH = "src"` en PowerShell):
+2. Download the dataset from https://doi.org/10.24432/C55S3H, extract the `.zip` and save the file as `data/raw/default_of_credit_card_clients.xls`.
+3. Run the pipeline from the root (`PYTHONPATH=src` in Linux/Mac, `$env:PYTHONPATH = "src"` in PowerShell):
    ```bash
    python -m credit_default.data_preparation
    python -m credit_default.eda
@@ -91,24 +94,24 @@ reports/figures/     Gráficos
    python -m credit_default.fairness
    python -m credit_default.explain
    ```
-4. Lanza la app:
+4. Deploy the App:
    ```bash
    streamlit run app/streamlit_app.py
    ```
 
-El modelo guardado depende de la versión de scikit-learn (1.9.1), fijada en `requirements.txt`. 
+Model saved depends on Streamlit version (1.9.1), set in `requirements.txt`. 
 
-Próximos pasos sugeridos: 
+Next steps suggested: 
 
-1. GitHub Action que ejecute `pytest` en cada `push` (con la insignia de "passing").
-2. Hacer que Streamlit consuma la API en lugar de cargar el modelo directamente, que es la arquitectura habitual en producción. 
-3. Añadir contenedores de docker para empaquetar la API 
+1. GitHub Action that runs `pytest` on every `push` (with the "passing" tag).
+2. Have Streamlit use the API instead of loading the model directly, the usual production architecture. 
+3. Add Docker containers to pack the API 
 
 ## API
 
-Además del dashboard, el modelo se sirve como API REST con FastAPI (`src/credit_default/api/`).
+In addition to the dashboard, the model is served as a REST API using FastAPI (`src/credit_default/api/`).
 
-### Arrancarla en local
+### Run locally
 
 ```bash
 pip install -r requirements-api.txt
@@ -116,9 +119,9 @@ pip install -r requirements-api.txt
 uvicorn credit_default.api.main:app --reload
 ```
 
-La documentación interactiva (Swagger) está en http://127.0.0.1:8000/docs, donde se puede probar `POST /predict` con un ejemplo ya rellenado.
+Interactive document (Swagger) is found http://127.0.0.1:8000/docs, where it can be tested `POST /predict` with an already filled-in example.
 
-### Con Docker
+### With docker
 
 ```bash
 docker build -t credit-default-api .
@@ -127,23 +130,23 @@ docker run --rm -p 8000:8000 credit-default-api
 
 ### Endpoints
 
-| Método | Ruta | Descripción |
-|---|---|---|
-| GET | `/health` | Comprobación de estado |
-| GET | `/model-info` | Modelo, umbral, costes, variables y versiones de scikit-learn |
-| POST | `/predict` | Probabilidad de impago de un cliente y decisión |
-| POST | `/predict/batch` | Lo mismo para hasta 1.000 clientes |
+| Method | Path             | Description                                                  |
+|--------|------------------|--------------------------------------------------------------|
+| GET    | `/health`        | Status check                                                 |
+| GET    | `/model-info`    | Model, threshold, costs, variables and scikit-learn versions |
+| POST   | `/predict`       | Credit default probability and decision                      |
+| POST   | `/predict/batch` | The same up to 1,000 clientes                                |
 
-Ejemplo de respuesta de `/predict`:
+Example of `/predict` response:
 
 ```json
 { "probability": 0.0686, "threshold": 0.16, "flagged": false }
 ```
 
-### Detalles de diseño
+### Design details
 
-- **Validación estricta de entradas** (Pydantic): edad entre 18 y 100, `education` entre 1 y 4, `pay_*` entre -2 y 8, importes no negativos. Los datos inválidos devuelven un error 422.
-- **El campo `sex` se rechaza a propósito**: el modelo no lo usa y la API no lo acepta, para que esa decisión quede reflejada en el contrato.
-- **Umbral por defecto** tomado de `models/threshold.json` (0,16, elegido según el coste de cada error). Se puede sobrescribir con `?threshold=0.3`.
-- El modelo se carga una sola vez al arrancar, y la API avisa en el log si la versión de scikit-learn no coincide con la del entrenamiento (`1.9.1`).
-- Proyecto educativo: no debe usarse para decisiones reales de crédito.
+- **Strict input validation** (Pydantic): age between 18 and 100, `education` between 1 and 4, `pay_*` between -2 and 8, non-negative amounts. Invalid data return error 422.
+- **Field `sex` is rejected on purpose**: model does not use it and the API does not accept it, so that decision is reflected in contract.
+- **Baseline threshold** taken from `models/threshold.json` (0,16, chosen depending on every error cost). Can be overwritten with `?threshold=0.3`.
+- Model is loaded only once on start, and the API displays a log if the scikit-learn version does not match the training one (`1.9.1`).
+- Educational project: it might not be used to real credit decisions.
