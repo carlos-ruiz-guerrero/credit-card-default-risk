@@ -121,12 +121,18 @@ uvicorn credit_default.api.main:app --reload
 
 Interactive document (Swagger) is found http://127.0.0.1:8000/docs, where it can be tested `POST /predict` with an already filled-in example.
 
-### With docker
+### 🐳 Docker 
+
+The FastAPI prediction service can be packaged and executed in a Docker container.
 
 ```bash
 docker build -t credit-default-api .
 docker run --rm -p 8000:8000 credit-default-api
 ```
+
+### API Documentation
+
+Once the container is running (http://localhost:8000/docs), interactive Swagger documentation will be available for testing the prediction endpoints.
 
 ### Endpoints
 
